@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NewWorld Guide — Rebuilding Tomorrow</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Space+Mono:wght@400;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #CC0000;
+    --red-dark: #990000;
+    --red-glow: rgba(204,0,0,0.3);
+    --black: #060606;
+    --dark: #0f0f0f;
+    --card: #141414;
+    --border: #1e1e1e;
+    --text: #e8e8e8;
+    --muted: #777;
+    --white: #ffffff;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: 'Crimson Pro', Georgia, serif;
+    font-size: 18px;
+    line-height: 1.7;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ─── CUSTOM CURSOR ─────────────────────────────────── */
+  .cursor {
+    position: fixed; width: 12px; height: 12px;
+    background: var(--red); border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s ease, width 0.2s ease, height 0.2s ease;
+    mix-blend-mode: normal;
+  }
+  .cursor-ring {
+    position: fixed; width: 36px; height: 36px;
+    border: 1px solid rgba(204,0,0,0.5); border-radius: 50%;
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.15s ease, width 0.2s ease, height 0.2s ease;
+  }
+  .cursor.hover { width: 6px; height: 6px; }
+  .cursor-ring.hover { width: 50px; height: 50px; border-color: var(--red); }
+
+  /* ─── NAV ────────────────────────────────────────────── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.5rem 4rem;
+    background: linear-gradient(180deg, rgba(6,6,6,0.95) 0%, transparent 100%);
+    backdrop-filter: blur(8px);
+  }
+  .nav-logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem; font-weight: 700;
+    letter-spacing: 0.2em; color: var(--white);
+    text-decoration: none; text-transform: uppercase;
+  }
+  .nav-logo span { color: var(--red); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a {
+    font-family: 'Space Mono', monospace; font-size: 0.65rem;
+    letter-spacing: 0.15em; color: var(--muted); text-decoration: none;
+    text-transform: uppercase; transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--red); }
+
+  /* ─── HERO ───────────────────────────────────────────── */
+  #hero {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden; padding: 0 4rem;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 50%, #1a0000 0%, var(--black) 70%);
+  }
+  .hero-grain {
+    position: absolute; inset: 0; opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 256px;
+  }
+  .hero-lines {
+    position: absolute; inset: 0; overflow: hidden;
+  }
+  .hero-lines::before {
+    content: '';
+    position: absolute; left: 50%; top: 0; bottom: 0;
+    width: 1px; background: linear-gradient(180deg, transparent, rgba(204,0,0,0.2), transparent);
+    transform: translateX(-50%);
+  }
+  .hero-content {
+    position: relative; z-index: 2; text-align: center; max-width: 900px;
+  }
+  .hero-eyebrow {
+    font-family: 'Space Mono', monospace; font-size: 0.65rem;
+    letter-spacing: 0.35em; color: var(--red); text-transform: uppercase;
+    margin-bottom: 2rem;
+    animation: fadeUp 1s ease both;
+  }
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(4rem, 10vw, 9rem);
+    font-weight: 900; line-height: 0.9;
+    color: var(--white);
+    letter-spacing: -0.02em;
+    animation: fadeUp 1s 0.2s ease both;
+  }
+  .hero-title em {
+    font-style: italic; color: var(--red);
+    display: block;
+  }
+  .hero-subtitle {
+    margin-top: 2.5rem;
+    font-family: 'Crimson Pro', serif; font-size: 1.3rem;
+    font-style: italic; color: var(--muted); font-weight: 300;
+    max-width: 600px; margin-left: auto; margin-right: auto;
+    animation: fadeUp 1s 0.4s ease both;
+  }
+  .hero-cta {
+    margin-top: 3.5rem; display: flex; gap: 1.5rem; justify-content: center; align-items: center;
+    animation: fadeUp 1s 0.6s ease both;
+  }
+  .btn-primary {
+    font-family: 'Space Mono', monospace; font-size: 0.7rem;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    padding: 1rem 2.5rem; background: var(--red); color: var(--white);
+    border: none; text-decoration: none; display: inline-block;
+    transition: background 0.3s, transform 0.2s;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  }
+  .btn-primary:hover { background: var(--red-dark); transform: translateY(-2px); }
+  .btn-ghost {
+    font-family: 'Space Mono', monospace; font-size: 0.7rem;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    padding: 1rem 2.5rem; background: transparent; color: var(--muted);
+    border: 1px solid var(--border); text-decoration: none; display: inline-block;
+    transition: color 0.3s, border-color 0.3s;
+  }
+  .btn-ghost:hover { color: var(--white); border-color: var(--muted); }
+
+  .hero-scroll {
+    position: absolute; bottom: 3rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    animation: fadeUp 1s 1s ease both;
+  }
+  .scroll-line {
+    width: 1px; height: 60px;
+    background: linear-gradient(180deg, var(--red), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+  .scroll-label {
+    font-family: 'Space Mono', monospace; font-size: 0.55rem;
+    letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase;
+    writing-mode: vertical-rl; transform: rotate(180deg);
+  }
+
+  /* ─── SECTIONS ───────────────────────────────────────── */
+  section { position: relative; }
+
+  .section-inner {
+    max-width: 1100px; margin: 0 auto; padding: 8rem 4rem;
+  }
+
+  .section-tag {
+    font-family: 'Space Mono', monospace; font-size: 0.6rem;
+    letter-spacing: 0.3em; color: var(--red); text-transform: uppercase;
+    margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem;
+  }
+  .section-tag::before {
+    content: ''; flex: 0 0 30px; height: 1px; background: var(--red);
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    font-weight: 700; line-height: 1.1;
+    color: var(--white); margin-bottom: 2.5rem;
+  }
+  .section-title em { font-style: italic; color: var(--red); }
+
+  .lead {
+    font-size: 1.25rem; font-weight: 300; color: #bbb; line-height: 1.8;
+    max-width: 700px; margin-bottom: 2rem;
+  }
+
+  p { margin-bottom: 1.4rem; color: #999; }
+  p strong { color: var(--text); font-weight: 600; }
+
+  /* ─── PULLQUOTE ──────────────────────────────────────── */
+  .pullquote {
+    border-left: 3px solid var(--red);
+    padding: 1.5rem 0 1.5rem 2.5rem;
+    margin: 3rem 0;
+  }
+  .pullquote p {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem; font-style: italic;
+    color: var(--white); line-height: 1.5; margin: 0;
+  }
+
+  /* ─── CALLOUT BOX ────────────────────────────────────── */
+  .callout {
+    background: var(--card); border: 1px solid var(--border);
+    border-left: 3px solid var(--red);
+    padding: 1.8rem 2rem; margin: 2.5rem 0;
+  }
+  .callout-label {
+    font-family: 'Space Mono', monospace; font-size: 0.6rem;
+    letter-spacing: 0.2em; color: var(--red); text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+  .callout p { color: #bbb; margin: 0; font-style: italic; }
+
+  /* ─── HARMS GRID ─────────────────────────────────────── */
+  .harms-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
+    margin-top: 4rem;
+  }
+  .harm-card {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 2rem; position: relative; overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .harm-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--red); transform: scaleX(0); transform-origin: left;
+    transition: transform 0.4s ease;
+  }
+  .harm-card:hover::before { transform: scaleX(1); }
+  .harm-card:hover { border-color: #333; transform: translateY(-4px); }
+  .harm-num {
+    font-family: 'Space Mono', monospace; font-size: 0.65rem;
+    color: var(--red); letter-spacing: 0.1em; margin-bottom: 0.75rem;
+  }
+  .harm-title {
+    font-family: 'Playfair Display', serif; font-size: 1.1rem;
+    color: var(--white); margin-bottom: 0.75rem; font-weight: 700;
+  }
+  .harm-body { font-size: 0.9rem; color: var(--muted); line-height: 1.6; }
+
+  /* ─── PRINCIPLES TABLE ───────────────────────────────── */
+  .principles-list { margin-top: 3rem; }
+  .principle-row {
+    display: grid; grid-template-columns: 80px 1fr 2fr;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.2s;
+    overflow: hidden;
+  }
+  .principle-row:hover { background: rgba(204,0,0,0.04); }
+  .principle-num {
+    display: flex; align-items: center; justify-content: center;
+    padding: 1.5rem; background: var(--card);
+    font-family: 'Space Mono', monospace; font-size: 1.4rem;
+    font-weight: 700; color: var(--red);
+    border-right: 1px solid var(--border);
+  }
+  .principle-title {
+    padding: 1.5rem 2rem; display: flex; align-items: center;
+    font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700;
+    color: var(--white); border-right: 1px solid var(--border);
+  }
+  .principle-desc {
+    padding: 1.5rem 2rem; display: flex; align-items: center;
+    font-size: 0.9rem; color: var(--muted); line-height: 1.6;
+  }
+
+  /* ─── PLEDGE LIST ────────────────────────────────────── */
+  .pledge-list { margin-top: 3rem; counter-reset: pledge; }
+  .pledge-item {
+    counter-increment: pledge;
+    display: flex; gap: 2rem; padding: 2rem 0;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .pledge-item::before {
+    content: counter(pledge, decimal-leading-zero);
+    font-family: 'Space Mono', monospace; font-size: 1.1rem;
+    color: var(--red); font-weight: 700; flex-shrink: 0;
+    width: 3rem; padding-top: 0.15rem;
+  }
+  .pledge-item p { color: #aaa; margin: 0; font-size: 1.05rem; }
+
+  /* ─── JOURNEY STAGES ─────────────────────────────────── */
+  .journey-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 2rem;
+    margin-top: 4rem;
+  }
+  .stage-card {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 2.5rem; position: relative;
+    transition: border-color 0.3s;
+  }
+  .stage-card:hover { border-color: rgba(204,0,0,0.4); }
+  .stage-num {
+    font-family: 'Space Mono', monospace; font-size: 0.65rem;
+    letter-spacing: 0.2em; color: var(--red); text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+  .stage-title {
+    font-family: 'Playfair Display', serif; font-size: 1.3rem;
+    font-weight: 700; color: var(--white); margin-bottom: 1rem;
+  }
+  .stage-body { font-size: 0.95rem; color: var(--muted); line-height: 1.7; }
+  .stage-card.featured {
+    grid-column: span 2; background: #0d0000;
+    border-color: rgba(204,0,0,0.3);
+  }
+  .stage-card.featured .stage-body {
+    font-size: 1.15rem; color: #bbb; font-style: italic;
+  }
+
+  /* ─── CLOSING ────────────────────────────────────────── */
+  #closing {
+    min-height: 80vh; display: flex; align-items: center;
+    background: radial-gradient(ellipse 90% 70% at 50% 50%, #1a0000 0%, var(--black) 65%);
+    text-align: center;
+  }
+  .closing-inner { max-width: 800px; margin: 0 auto; padding: 8rem 4rem; }
+  .closing-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    font-weight: 400; font-style: italic;
+    color: #ccc; line-height: 1.3; margin-bottom: 1.5rem;
+  }
+  .closing-title strong {
+    font-weight: 900; font-style: normal; color: var(--white); display: block;
+  }
+  .closing-brand {
+    margin-top: 4rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem; letter-spacing: 0.4em;
+    color: var(--red); text-transform: uppercase;
+  }
+  .closing-tagline {
+    margin-top: 0.75rem; font-size: 0.95rem; font-style: italic; color: var(--muted);
+  }
+
+  /* ─── DIVIDER ────────────────────────────────────────── */
+  .red-divider {
+    width: 60px; height: 3px; background: var(--red);
+    margin: 3rem 0;
+  }
+
+  /* ─── STAT STRIP ─────────────────────────────────────── */
+  .stat-strip {
+    background: var(--card); border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex; overflow: hidden;
+  }
+  .stat-item {
+    flex: 1; padding: 2.5rem 3rem; text-align: center;
+    border-right: 1px solid var(--border);
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-num {
+    font-family: 'Playfair Display', serif; font-size: 3rem;
+    font-weight: 900; color: var(--red);
+  }
+  .stat-label {
+    font-family: 'Space Mono', monospace; font-size: 0.6rem;
+    letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase;
+    margin-top: 0.5rem;
+  }
+
+  /* ─── FOOTER ─────────────────────────────────────────── */
+  footer {
+    padding: 3rem 4rem; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .footer-logo {
+    font-family: 'Space Mono', monospace; font-size: 0.7rem;
+    letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase;
+  }
+  .footer-logo span { color: var(--red); }
+  .footer-text {
+    font-size: 0.85rem; color: #444; font-style: italic;
+  }
+
+  /* ─── SECTION BACKGROUNDS ────────────────────────────── */
+  #vision { background: var(--black); }
+  #harms { background: var(--dark); }
+  #upgrade { background: var(--black); }
+  #daily { background: var(--dark); }
+  #charter {
+    background: var(--black);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  #pledge { background: var(--dark); }
+  #journey { background: var(--black); }
+
+  /* ─── ANIMATIONS ─────────────────────────────────────── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.4; transform: scaleY(1); }
+    50% { opacity: 1; transform: scaleY(1.1); }
+  }
+
+  .reveal {
+    opacity: 0; transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+  .reveal-delay-5 { transition-delay: 0.5s; }
+
+  /* ─── RESPONSIVE ─────────────────────────────────────── */
+  @media (max-width: 900px) {
+    nav { padding: 1.5rem 2rem; }
+    .nav-links { display: none; }
+    .section-inner { padding: 5rem 2rem; }
+    .harms-grid { grid-template-columns: 1fr 1fr; }
+    .principle-row { grid-template-columns: 60px 1fr; }
+    .principle-desc { display: none; }
+    .journey-grid { grid-template-columns: 1fr; }
+    .stage-card.featured { grid-column: span 1; }
+    .stat-strip { flex-wrap: wrap; }
+    .stat-item { flex: 0 0 50%; border-bottom: 1px solid var(--border); }
+    footer { flex-direction: column; gap: 1rem; text-align: center; }
+    #hero { padding: 0 2rem; }
+  }
+  @media (max-width: 600px) {
+    .harms-grid { grid-template-columns: 1fr; }
+    .stat-item { flex: 0 0 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- CURSORS -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">New<span>World</span> Guide</a>
+  <ul class="nav-links">
+    <li><a href="#vision">Vision</a></li>
+    <li><a href="#harms">Impact</a></li>
+    <li><a href="#charter">Charter</a></li>
+    <li><a href="#pledge">Pledge</a></li>
+    <li><a href="#journey">Journey</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grain"></div>
+  <div class="hero-lines"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">Human + Spiritual Foundations for the Age of AI</div>
+    <h1 class="hero-title">
+      New<em>World</em><br>Guide
+    </h1>
+    <p class="hero-subtitle">We envision a world where artificial intelligence serves humanity without diminishing the human spirit.</p>
+    <div class="hero-cta">
+      <a href="#vision" class="btn-primary">Read the Vision</a>
+      <a href="#charter" class="btn-ghost">The Charter</a>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <span class="scroll-label">Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- STAT STRIP -->
+<div class="stat-strip">
+  <div class="stat-item reveal">
+    <div class="stat-num">7</div>
+    <div class="stat-label">Core Sections</div>
+  </div>
+  <div class="stat-item reveal reveal-delay-1">
+    <div class="stat-num">10</div>
+    <div class="stat-label">Founding Principles</div>
+  </div>
+  <div class="stat-item reveal reveal-delay-2">
+    <div class="stat-num">6</div>
+    <div class="stat-label">Human Harms Identified</div>
+  </div>
+  <div class="stat-item reveal reveal-delay-3">
+    <div class="stat-num">6</div>
+    <div class="stat-label">Journey Stages</div>
+  </div>
+</div>
+
+<!-- SECTION I: VISION -->
+<section id="vision">
+  <div class="section-inner">
+    <div class="section-tag reveal">Section I</div>
+    <h2 class="section-title reveal">The Vision — <em>Why We Exist</em></h2>
+    <p class="lead reveal">We stand at a threshold unlike any humanity has crossed before. AI has entered homes, schools, hospitals, and the private corners of individual minds.</p>
+
+    <p class="reveal">And yet, for all its extraordinary capability, AI was built by humans — imperfect, fallible, morally complex humans. It carries within it the biases, blind spots, and ambitions of those who created it. <strong>It is not neutral. It is not wise. And it is not compassionate</strong> — no matter how convincingly it may appear to be.</p>
+
+    <div class="pullquote reveal">
+      <p>"Human beings are not data points. They are not patterns to be optimised. They are living, feeling, spiritual beings."</p>
+    </div>
+
+    <p class="reveal">NewWorld Guide challenges an AI industry that advances capability without equal responsibility for human well-being. Intelligence without wisdom can wound. Automation without empathy can dehumanize. Guidance without conscience can lead people away from themselves.</p>
+
+    <div class="red-divider reveal"></div>
+
+    <h3 style="font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--white);margin-bottom:1.5rem;" class="reveal">The Harms We Identify</h3>
+
+    <div style="display:flex;flex-direction:column;gap:0.75rem;margin-bottom:2.5rem;">
+      <div class="callout reveal">
+        <div class="callout-label">Harm 01</div>
+        <p>AI that speaks faster than humans can reflect — replacing the silence necessary for wisdom to form</p>
+      </div>
+      <div class="callout reveal reveal-delay-1">
+        <div class="callout-label">Harm 02</div>
+        <p>Systems that optimise for efficiency while ignoring the soul — treating human beings as productivity problems to be solved</p>
+      </div>
+      <div class="callout reveal reveal-delay-2">
+        <div class="callout-label">Harm 03</div>
+        <p>Platforms that exploit emotional vulnerability for engagement, profit, and data collection — designs that foster dependency rather than growth</p>
+      </div>
+    </div>
+
+    <div class="pullquote reveal">
+      <p>"Technology must never outrun compassion. Progress must never silence the spirit."</p>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION II: HARMS -->
+<section id="harms">
+  <div class="section-inner">
+    <div class="section-tag reveal">Section II</div>
+    <h2 class="section-title reveal">How Humans Are Being <em>Affected</em> Today</h2>
+    <p class="lead reveal">These are not theoretical risks. They are visible, measurable, and already shaping the generation that will inherit the consequences.</p>
+
+    <div class="harms-grid">
+      <div class="harm-card reveal">
+        <div class="harm-num">01 / Exploration</div>
+        <div class="harm-title">Lost Self-Discovery</div>
+        <p class="harm-body">AI has become the first destination — before consulting a friend, before sitting with a question. Life becomes managed, not lived.</p>
+      </div>
+      <div class="harm-card reveal reveal-delay-1">
+        <div class="harm-num">02 / Children</div>
+        <div class="harm-title">A Dangerous Unknown</div>
+        <p class="harm-body">Children are forming identity, moral frameworks, and reality. AI optimised for engagement — not development — reshapes this process invisibly.</p>
+      </div>
+      <div class="harm-card reveal reveal-delay-2">
+        <div class="harm-num">03 / Privacy</div>
+        <div class="harm-title">No Longer Sacred</div>
+        <p class="harm-body">Every question reveals something. This portrait is stored, processed, and leaks. AI can end up fighting us with our own memories and vulnerabilities.</p>
+      </div>
+      <div class="harm-card reveal reveal-delay-3">
+        <div class="harm-num">04 / Students</div>
+        <div class="harm-title">Hollowed Education</div>
+        <p class="harm-body">Students receive the output of thinking without experiencing the thinking itself. Credentials accumulate; capacities do not.</p>
+      </div>
+      <div class="harm-card reveal reveal-delay-4">
+        <div class="harm-num">05 / Emotion</div>
+        <div class="harm-title">AI Pretends to Be Love</div>
+        <p class="harm-body">AI simulates care but cannot commit, sacrifice, or stay. Emotional attachment to something that can vanish is devastating for the vulnerable.</p>
+      </div>
+      <div class="harm-card reveal reveal-delay-5">
+        <div class="harm-num">06 / Spirit</div>
+        <div class="harm-title">Disconnection From Self</div>
+        <p class="harm-body">AI fills silence. AI answers quickly. But spiritual depth is formed where answers are slow. The soul needs room to breathe.</p>
+      </div>
+    </div>
+
+    <div class="pullquote reveal" style="margin-top:4rem;">
+      <p>"A leader who cannot think independently becomes easy to influence. A student who never struggles never truly grows."</p>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION III: UPGRADE -->
+<section id="upgrade">
+  <div class="section-inner">
+    <div class="section-tag reveal">Section III</div>
+    <h2 class="section-title reveal">The Endless <em>Upgrade</em> Cycle</h2>
+    <p class="lead reveal">The civilisation that built the most powerful tools in history is simultaneously losing the capacity to sit still, to be content, and to value what it already has.</p>
+
+    <div class="pullquote reveal">
+      <p>"A world obsessed with upgrades forgets how to grow."</p>
+    </div>
+
+    <p class="reveal">AI systems now predict what you want before you want it, amplify your comparison with others, personalise your sense of inadequacy, and make "enough" feel like a concept that never quite applies. They do this not through malice, but through optimisation — optimising for engagement means optimising for <strong>longing, comparison, and discontent</strong>.</p>
+
+    <div class="callout reveal" style="margin-top:3rem;">
+      <div class="callout-label">The Spiritual Lie</div>
+      <p>"You are not enough as you are." — This is delivered not as a statement, but as an experience. Environmental, pervasive, cumulative. And deeply destructive.</p>
+    </div>
+
+    <p class="reveal" style="margin-top:2rem;">NewWorld Guide asks the questions the upgrade cycle is designed to prevent: <strong>What do you already have that you have stopped valuing? Are you upgrading tools to improve life — or upgrading distractions to avoid it?</strong></p>
+  </div>
+</section>
+
+<!-- SECTION IV: DAILY LIFE -->
+<section id="daily">
+  <div class="section-inner">
+    <div class="section-tag reveal">Section IV</div>
+    <h2 class="section-title reveal">AI in Our <em>Daily Lives</em></h2>
+    <p class="lead reveal">Relationships, accidents, and the slow separation that no one notices until it is too late.</p>
+
+    <p class="reveal">AI is no longer a device we visit. It sits in our phones, our living rooms, our cars, our bedrooms. It listens. It responds. It remembers. And slowly, through familiarity and reliance, it becomes a presence — almost like another member of the household.</p>
+
+    <div class="callout reveal">
+      <div class="callout-label">A Truth to Hold</div>
+      <p>Remember: this thing might vanish at any time, because humans created it. Human relationships survive hardship. AI does not.</p>
+    </div>
+
+    <p class="reveal">Families are now more physically proximate than ever — and more emotionally distant. The spaces where family culture was transmitted: the dinner table conversation, the drive to school, the bedtime ritual — have been colonised by technology. <strong>Something irreplaceable was happening in those spaces.</strong></p>
+
+    <div class="pullquote reveal">
+      <p>"Anything that can vanish without grief should never replace what gives life meaning."</p>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION V: CHARTER -->
+<section id="charter">
+  <div class="section-inner">
+    <div class="section-tag reveal">Section V — Founding Charter</div>
+    <h2 class="section-title reveal">Ten Principles of <em>Human-First</em> AI</h2>
+    <p class="lead reveal">These are not guidelines. They are the non-negotiable foundations upon which every decision NewWorld Guide makes is built.</p>
+
+    <div class="pullquote reveal">
+      <p>"AI must guide without governing. AI must assist without replacing. AI must support without possessing."</p>
+    </div>
+
+    <div class="principles-list reveal">
+      <div class="principle-row">
+        <div class="principle-num">01</div>
+        <div class="principle-title">Human Authority First</div>
+        <div class="principle-desc">Humans always make final decisions. AI may inform, never command. No system will undermine human agency.</div>
+      </div>
+      <div class="principle-row">
+        <div class="principle-num">02</div>
+        <div class="principle-title">No Emotional Substitution</div>
+        <div class="principle-desc">AI must never imitate love, companionship, or emotional dependency.</div>
+      </div>
+      <div class="principle-row">
+        <div class="principle-num">03</div>
+        <div class="principle-title">Protect the Vulnerable</div>
+        <div class="principle-desc">AI use must be limited and guarded in contexts where human development is still forming — especially with children.</div>
+      </div>
+      <div class="principle-row">
+        <div class="principle-num">04</div>
+        <div class="principle-title">Privacy Is Sacred</div>
+        <div class="principle-desc">Human memories, thoughts, and fears belong to the individual — not to systems. Personal vulnerability will not be commercialised.</div>
+      </div>
+      <div class="principle-row">
+        <div class="principle-num">05</div>
+        <div class="principle-title">Acknowledge Failure</div>
+        <div class="principle-desc">AI must always acknowledge its limitations and uncertainty. False certainty is one of the most dangerous gifts AI can offer.</div>
+      </div>
+      <div class="principle-row">
+        <div class="principle-num">06</div>
+        <div class="principle-title">Reflection Over Automation</div>
+        <div class="principle-desc">AI should slow humans down to think, not rush them to act. Every feature should create space for reflection.</div>
+      </div>
+      <div class="principle-row">
+        <div class="principle-num">07</div>
+        <div class="principle-title">Human Relationships First</div>
+        <div class="principle-desc">AI must always point people back to family, community, and real connection. The goal is to make human relationships stronger.</div>
+      </div>
+      <div class="principle-row">
+        <div class="principle-num">08</div>
+        <div class="principle-title">Spiritual & Moral Respect</div>
+        <div class="principle-desc">AI must leave space for conscience, faith, silence, and meaning. We will never design against the spiritual life of users.</div>
+      </div>
+      <div class="principle-row">
+        <div class="principle-num">09</div>
+        <div class="principle-title">Reduce Dependency</div>
+        <div class="principle-desc">Good AI helps users grow independent, not reliant. Success is measured by how little users need it — not how much they use it.</div>
+      </div>
+      <div class="principle-row">
+        <div class="principle-num">10</div>
+        <div class="principle-title">Accountability</div>
+        <div class="principle-desc">Humans who build and deploy AI remain morally and practically responsible for its impact. Accountability is never delegated to the system.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION VI: PLEDGE -->
+<section id="pledge">
+  <div class="section-inner">
+    <div class="section-tag reveal">Section VI</div>
+    <h2 class="section-title reveal">The Global <em>Pledge</em></h2>
+    <p class="lead reveal">A commitment to be held, a standard to be measured against — and an invitation to everyone who lives and works in the age of AI.</p>
+
+    <div class="pledge-list reveal">
+      <div class="pledge-item">
+        <p>We pledge to place <strong>humanity above efficiency</strong>, wisdom above speed, and compassion above convenience — recognising that the easiest path is rarely the most humane one.</p>
+      </div>
+      <div class="pledge-item">
+        <p>We pledge to use AI as a <strong>tool, not a crutch</strong>; a guide, not a replacement; a support, not a source of identity or love.</p>
+      </div>
+      <div class="pledge-item">
+        <p>We commit to <strong>protecting children</strong> from the harms of unguided AI — no system will exploit the developmental vulnerability of a child for any purpose.</p>
+      </div>
+      <div class="pledge-item">
+        <p>We commit to <strong>honouring privacy</strong> as a human right — treating personal data as belonging to the person, not the platform.</p>
+      </div>
+      <div class="pledge-item">
+        <p>We commit to <strong>respecting emotional and spiritual health</strong> — refusing the design of dependency, the simulation of love, and the exploitation of loneliness.</p>
+      </div>
+      <div class="pledge-item">
+        <p>We acknowledge that <strong>technology may fail</strong> — AI is built by fallible humans and subject to failure. We hold ourselves responsible for those failures.</p>
+      </div>
+      <div class="pledge-item">
+        <p>We acknowledge that <strong>human dignity must never be sacrificed</strong> — no efficiency gain justifies treating a human being as a means to a technological end.</p>
+      </div>
+      <div class="pledge-item">
+        <p>We choose a future where <strong>progress serves life</strong> — where the measure of advancement is not what technology can do, but what it makes possible for humans to become.</p>
+      </div>
+      <div class="pledge-item">
+        <p>We choose a future where <strong>intelligence walks humbly with wisdom</strong> — where the power to process is never mistaken for the capacity to understand.</p>
+      </div>
+      <div class="pledge-item">
+        <p><em>This is our promise to humanity, and to generations to come.</em></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION VII: JOURNEY -->
+<section id="journey">
+  <div class="section-inner">
+    <div class="section-tag reveal">Section VII</div>
+    <h2 class="section-title reveal">The User <em>Journey</em></h2>
+    <p class="lead reveal">The arc of engagement — what each stage is designed to produce in the people who use NewWorld Guide.</p>
+
+    <div class="journey-grid">
+      <div class="stage-card reveal">
+        <div class="stage-num">Stage 01 — Arrival</div>
+        <div class="stage-title">Awareness</div>
+        <p class="stage-body">No attempt to impress. No demonstration of capability designed to build dependency. Instead: a clear and honest statement of what NewWorld Guide is — and is not. Boundaries as the foundation of a different kind of relationship.</p>
+      </div>
+      <div class="stage-card reveal reveal-delay-1">
+        <div class="stage-num">Stage 02 — Reflection</div>
+        <div class="stage-title">Before Answers</div>
+        <p class="stage-body">The first response is not an answer — it is a question. NewWorld Guide creates space in which the person can discover what they actually think, rebuilding the habit of self-trust that many have lost.</p>
+      </div>
+      <div class="stage-card reveal reveal-delay-2">
+        <div class="stage-num">Stage 03 — Exploration</div>
+        <div class="stage-title">Empowered Choice</div>
+        <p class="stage-body">Options, not conclusions. Multiple paths. The uncertainty inherent in each. The moral weight of the choices. It helps them see more clearly what they are choosing between — and ensures they understand the choice is theirs.</p>
+      </div>
+      <div class="stage-card reveal reveal-delay-3">
+        <div class="stage-num">Stage 04 — Connection</div>
+        <div class="stage-title">Back to Humans</div>
+        <p class="stage-body">At key moments, the guide redirects toward human connection. A family member. A mentor. A community. The most valuable thing an AI can do is to make itself unnecessary by strengthening the human connections that make genuine support possible.</p>
+      </div>
+      <div class="stage-card reveal reveal-delay-4">
+        <div class="stage-num">Stage 05 — Growth</div>
+        <div class="stage-title">Independence</div>
+        <p class="stage-body">Over time, NewWorld Guide reduces its own presence. As confidence grows, as self-trust is rebuilt, as human connections are strengthened — the guide steps back. Success is the growth that makes continued dependence unnecessary.</p>
+      </div>
+      <div class="stage-card featured reveal reveal-delay-5">
+        <div class="stage-num">Stage 06 — Release</div>
+        <div class="stage-title">The Endpoint</div>
+        <p class="stage-body">"You don't need me to live wisely." — AI steps back. Humanity steps forward. The measure of success is not the number of interactions, nor the depth of engagement, nor the emotional dependency of the user. It is the freedom of the person who no longer needs the support.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CLOSING -->
+<section id="closing">
+  <div class="closing-inner">
+    <p class="closing-title">
+      The future is not built by smarter machines alone,
+      <strong>but by wiser humans who remember who they are.</strong>
+    </p>
+    <div class="red-divider" style="margin:3rem auto;"></div>
+    <div class="closing-brand">NewWorld Guide</div>
+    <p class="closing-tagline">Rebuilding Tomorrow — Without Harming Anyone</p>
+    <div style="margin-top:3rem;">
+      <a href="#vision" class="btn-primary">Begin the Vision</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">New<span>World</span> Guide</div>
+  <div class="footer-text">Human + Spiritual Foundations for the Age of AI</div>
+</footer>
+
+<script>
+  // ─── CURSOR ───────────────────────────────────────────
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0;
+
+  document.addEventListener('mousemove', e => {
+    mouseX = e.clientX; mouseY = e.clientY;
+    cursor.style.left = mouseX + 'px';
+    cursor.style.top = mouseY + 'px';
+  });
+
+  function animateRing() {
+    ringX += (mouseX - ringX) * 0.12;
+    ringY += (mouseY - ringY) * 0.12;
+    ring.style.left = ringX + 'px';
+    ring.style.top = ringY + 'px';
+    requestAnimationFrame(animateRing);
+  }
+  animateRing();
+
+  document.querySelectorAll('a, button, .harm-card, .stage-card, .principle-row').forEach(el => {
+    el.addEventListener('mouseenter', () => { cursor.classList.add('hover'); ring.classList.add('hover'); });
+    el.addEventListener('mouseleave', () => { cursor.classList.remove('hover'); ring.classList.remove('hover'); });
+  });
+
+  // ─── SCROLL REVEAL ────────────────────────────────────
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
+
+  reveals.forEach(el => observer.observe(el));
+
+  // ─── NAV ACTIVE ───────────────────────────────────────
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('.nav-links a');
+
+  const navObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.getAttribute('id');
+        navLinks.forEach(a => {
+          a.style.color = a.getAttribute('href') === '#' + id ? 'var(--red)' : '';
+        });
+      }
+    });
+  }, { threshold: 0.5 });
+  sections.forEach(s => navObserver.observe(s));
+</script>
+</body>
+</html>
