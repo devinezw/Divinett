@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SecureJS — Security Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#060a10;
+  --panel:#0c1118;
+  --panel2:#101820;
+  --border:#1a2535;
+  --border2:#243040;
+  --cyan:#00d4ff;
+  --green:#00ff88;
+  --yellow:#ffcc00;
+  --red:#ff3355;
+  --orange:#ff8c00;
+  --muted:#4a6080;
+  --text:#c8daea;
+  --text2:#7a9ab8;
+  --glow-cyan:0 0 20px rgba(0,212,255,0.3);
+  --glow-red:0 0 20px rgba(255,51,85,0.4);
+  --glow-green:0 0 20px rgba(0,255,136,0.3);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* SCANLINES */
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.08) 2px,rgba(0,0,0,0.08) 4px);pointer-events:none;z-index:9999}
+
+/* GRID BG */
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.025) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:0}
+
+/* ===== TOP BAR ===== */
+.topbar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(6,10,16,0.95);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border2);
+  padding:0 24px;
+  height:56px;
+  display:flex;align-items:center;gap:20px;
+}
+.logo-mark{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:26px;letter-spacing:2px;color:var(--cyan);
+  text-shadow:var(--glow-cyan);
+  flex-shrink:0;
+}
+.logo-sub{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-top:2px;}
+.topbar-status{
+  display:flex;align-items:center;gap:6px;
+  font-family:'IBM Plex Mono',monospace;font-size:11px;
+  background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.2);
+  padding:4px 12px;border-radius:4px;color:var(--green);margin-left:auto;
+}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(1.3)}}
+
+.alarm-badge{
+  position:relative;cursor:pointer;
+  background:rgba(255,51,85,0.1);border:1px solid rgba(255,51,85,0.3);
+  padding:4px 14px;border-radius:4px;
+  font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--red);
+  transition:all 0.2s;display:flex;align-items:center;gap:6px;
+}
+.alarm-badge.ringing{animation:ring 0.4s infinite alternate;background:rgba(255,51,85,0.2);border-color:var(--red);box-shadow:var(--glow-red);}
+@keyframes ring{from{transform:translateX(-2px)}to{transform:translateX(2px)}}
+.alarm-count{font-size:14px;font-weight:700;}
+
+/* ===== LAYOUT ===== */
+.main{position:relative;z-index:1;padding:20px 20px 40px;max-width:1600px;margin:0 auto;}
+
+/* ===== STAT STRIP ===== */
+.stat-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px;}
+.stat-card{
+  background:var(--panel);border:1px solid var(--border);border-radius:8px;
+  padding:16px 18px;position:relative;overflow:hidden;transition:border-color 0.2s;
+}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.stat-card.up::before{background:var(--green);}
+.stat-card.down::before{background:var(--red);}
+.stat-card.degraded::before{background:var(--yellow);}
+.stat-card.total::before{background:var(--cyan);}
+.stat-card.latency::before{background:var(--orange);}
+.stat-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-bottom:8px;}
+.stat-value{font-family:'Bebas Neue',sans-serif;font-size:42px;line-height:1;color:var(--text);}
+.stat-card.up .stat-value{color:var(--green);}
+.stat-card.down .stat-value{color:var(--red);}
+.stat-card.degraded .stat-value{color:var(--yellow);}
+.stat-unit{font-size:12px;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-top:4px;}
+
+/* ===== GRID ===== */
+.grid{display:grid;grid-template-columns:1fr 1fr 380px;gap:16px;align-items:start;}
+@media(max-width:1200px){.grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:768px){.grid{grid-template-columns:1fr;}}
+
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.panel-header{
+  padding:14px 18px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.panel-title{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--text2);}
+.panel-body{padding:16px 18px;}
+.panel.full-width{grid-column:1/-1;}
+
+/* ===== TARGET LIST ===== */
+.target-item{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 0;border-bottom:1px solid var(--border);
+  transition:background 0.15s;
+}
+.target-item:last-child{border-bottom:none;}
+.target-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.target-dot.up{background:var(--green);box-shadow:0 0 8px var(--green);}
+.target-dot.down{background:var(--red);box-shadow:0 0 8px var(--red);animation:blink 1s infinite;}
+.target-dot.degraded{background:var(--yellow);box-shadow:0 0 8px var(--yellow);}
+.target-dot.unknown{background:var(--muted);}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.target-info{flex:1;min-width:0;}
+.target-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.target-url{font-size:10px;color:var(--muted);font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.target-meta{text-align:right;flex-shrink:0;}
+.target-latency{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text2);}
+.target-uptime{font-size:10px;color:var(--muted);margin-top:2px;}
+.status-chip{
+  font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:1px;
+  padding:2px 7px;border-radius:3px;text-transform:uppercase;flex-shrink:0;
+}
+.chip-up{background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.2);}
+.chip-down{background:rgba(255,51,85,0.1);color:var(--red);border:1px solid rgba(255,51,85,0.2);}
+.chip-degraded{background:rgba(255,204,0,0.1);color:var(--yellow);border:1px solid rgba(255,204,0,0.2);}
+.chip-unknown{background:rgba(74,96,128,0.2);color:var(--muted);border:1px solid var(--border);}
+
+/* ===== ADD TARGET FORM ===== */
+.form-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.inp{
+  background:rgba(255,255,255,0.04);border:1px solid var(--border2);border-radius:6px;
+  color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:12px;
+  padding:8px 12px;outline:none;transition:border-color 0.2s;flex:1;min-width:120px;
+}
+.inp:focus{border-color:var(--cyan);}
+.inp::placeholder{color:var(--muted);}
+select.inp{cursor:pointer;}
+.btn{
+  padding:8px 16px;border:none;border-radius:6px;cursor:pointer;
+  font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;letter-spacing:0.5px;
+  transition:all 0.15s;white-space:nowrap;
+}
+.btn-cyan{background:rgba(0,212,255,0.15);color:var(--cyan);border:1px solid rgba(0,212,255,0.3);}
+.btn-cyan:hover{background:rgba(0,212,255,0.25);box-shadow:var(--glow-cyan);}
+.btn-red{background:rgba(255,51,85,0.15);color:var(--red);border:1px solid rgba(255,51,85,0.3);}
+.btn-red:hover{background:rgba(255,51,85,0.25);}
+.btn-green{background:rgba(0,255,136,0.12);color:var(--green);border:1px solid rgba(0,255,136,0.2);}
+.btn-green:hover{background:rgba(0,255,136,0.22);box-shadow:var(--glow-green);}
+.btn-sm{padding:5px 10px;font-size:10px;}
+
+/* ===== ALARM PANEL ===== */
+.alarm-item{
+  padding:10px 12px;border-radius:6px;margin-bottom:8px;
+  border-left:3px solid var(--muted);font-size:12px;
+  background:rgba(255,255,255,0.03);animation:slideIn 0.3s ease;
+}
+@keyframes slideIn{from{transform:translateX(-10px);opacity:0}to{transform:translateX(0);opacity:1}}
+.alarm-item.critical{border-color:var(--red);background:rgba(255,51,85,0.06);}
+.alarm-item.warning{border-color:var(--yellow);background:rgba(255,204,0,0.05);}
+.alarm-item.info{border-color:var(--cyan);background:rgba(0,212,255,0.05);}
+.alarm-msg{color:var(--text);margin-bottom:4px;font-weight:500;}
+.alarm-time{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);}
+.alarm-ack{
+  float:right;font-size:9px;cursor:pointer;
+  color:var(--muted);background:rgba(255,255,255,0.06);
+  border:1px solid var(--border);border-radius:3px;padding:1px 6px;
+  font-family:'IBM Plex Mono',monospace;transition:all 0.15s;
+}
+.alarm-ack:hover{color:var(--text);border-color:var(--border2);}
+.alarm-item.acked{opacity:0.4;}
+
+/* ===== CHARTS ===== */
+.mini-chart{display:flex;align-items:flex-end;gap:2px;height:40px;margin-top:8px;}
+.bar{flex:1;border-radius:2px 2px 0 0;min-height:2px;transition:height 0.3s;}
+.bar.up{background:var(--green);}
+.bar.down{background:var(--red);}
+.bar.degraded{background:var(--yellow);}
+.bar.unknown{background:var(--border2);}
+
+/* ===== LOG ===== */
+.log-entry{
+  display:flex;gap:10px;padding:5px 0;border-bottom:1px solid rgba(26,37,53,0.5);
+  font-family:'IBM Plex Mono',monospace;font-size:11px;
+}
+.log-entry:last-child{border-bottom:none;}
+.log-ts{color:var(--muted);flex-shrink:0;width:80px;}
+.log-level{flex-shrink:0;width:40px;}
+.log-level.warn{color:var(--yellow);}
+.log-level.error{color:var(--red);}
+.log-level.info{color:var(--cyan);}
+.log-msg{color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* ===== VALIDATOR PANEL ===== */
+.threat-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 10px;border-radius:4px;font-size:11px;font-family:'IBM Plex Mono',monospace;margin:3px;
+}
+.threat-xss{background:rgba(255,51,85,0.12);color:var(--red);border:1px solid rgba(255,51,85,0.2);}
+.threat-sqli{background:rgba(255,140,0,0.12);color:var(--orange);border:1px solid rgba(255,140,0,0.2);}
+.threat-safe{background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.2);}
+
+/* ===== UPTIME RINGS ===== */
+.uptime-ring{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.ring-wrap{position:relative;width:64px;height:64px;}
+.ring-wrap svg{transform:rotate(-90deg);}
+.ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:16px;}
+.ring-name{font-size:10px;color:var(--muted);font-family:'IBM Plex Mono',monospace;text-align:center;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* ===== ALARM OVERLAY ===== */
+.alarm-overlay{
+  position:fixed;inset:0;z-index:500;
+  background:rgba(6,10,16,0.85);backdrop-filter:blur(8px);
+  display:none;align-items:center;justify-content:center;
+}
+.alarm-overlay.active{display:flex;}
+.alarm-modal{
+  background:var(--panel);border:1px solid var(--red);border-radius:12px;
+  width:90%;max-width:520px;
+  box-shadow:0 0 60px rgba(255,51,85,0.3);
+  animation:modalIn 0.3s ease;
+}
+@keyframes modalIn{from{transform:scale(0.9);opacity:0}to{transform:scale(1);opacity:1}}
+.alarm-modal-header{
+  padding:20px 24px;border-bottom:1px solid rgba(255,51,85,0.2);
+  display:flex;align-items:center;gap:12px;
+}
+.alarm-modal-icon{font-size:28px;animation:shake 0.3s infinite alternate;}
+@keyframes shake{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.alarm-modal-title{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--red);letter-spacing:2px;}
+.alarm-modal-body{padding:20px 24px;}
+.alarm-modal-msg{font-size:15px;margin-bottom:12px;line-height:1.6;}
+.alarm-modal-meta{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);}
+.alarm-modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.scroll-list{max-height:280px;overflow-y:auto;padding-right:4px;}
+.no-data{color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:11px;text-align:center;padding:24px 0;}
+.section-sep{height:1px;background:var(--border);margin:12px 0;}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.tag{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:2px 8px;border-radius:3px;border:1px solid var(--border2);color:var(--text2);cursor:pointer;transition:all 0.15s;}
+.tag:hover{border-color:var(--cyan);color:var(--cyan);}
+
+.score-bar{height:6px;border-radius:3px;background:var(--border2);overflow:hidden;margin-top:6px;}
+.score-fill{height:100%;border-radius:3px;transition:width 0.4s;}
+</style>
+</head>
+<body>
+
+<!-- ALARM OVERLAY -->
+<div class="alarm-overlay" id="alarmOverlay">
+  <div class="alarm-modal">
+    <div class="alarm-modal-header">
+      <div class="alarm-modal-icon">🚨</div>
+      <div>
+        <div class="alarm-modal-title" id="overlayTitle">CRITICAL ALERT</div>
+        <div style="font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;" id="overlayTime"></div>
+      </div>
+    </div>
+    <div class="alarm-modal-body">
+      <div class="alarm-modal-msg" id="overlayMsg">Alert message here.</div>
+      <div class="alarm-modal-meta" id="overlayMeta"></div>
+    </div>
+    <div class="alarm-modal-footer">
+      <button class="btn btn-red" onclick="acknowledgeOverlay()">Acknowledge</button>
+      <button class="btn btn-cyan" onclick="closeOverlay()">Dismiss</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div>
+    <div class="logo-mark">SECUREJS</div>
+  </div>
+  <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);margin-left:4px;">v2.0 · Security Dashboard</div>
+
+  <div style="margin-left:auto;display:flex;align-items:center;gap:10px;">
+    <div class="topbar-status">
+      <div class="pulse"></div>
+      <span id="topbarStatus">MONITORING</span>
+    </div>
+    <div class="alarm-badge" id="alarmBadge" onclick="toggleAlarmPanel()">
+      🔔 <span class="alarm-count" id="alarmCount">0</span> ALERTS
+    </div>
+    <button class="btn btn-cyan btn-sm" onclick="checkAllNow()">⟳ Check All</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- STATS -->
+  <div class="stat-strip" id="statStrip">
+    <div class="stat-card total"><div class="stat-label">Targets</div><div class="stat-value" id="statTotal">0</div><div class="stat-unit">monitored</div></div>
+    <div class="stat-card up"><div class="stat-label">Online</div><div class="stat-value" id="statUp">0</div><div class="stat-unit">up</div></div>
+    <div class="stat-card down"><div class="stat-label">Down</div><div class="stat-value" id="statDown">0</div><div class="stat-unit">offline</div></div>
+    <div class="stat-card degraded"><div class="stat-label">Degraded</div><div class="stat-value" id="statDegraded">0</div><div class="stat-unit">slow</div></div>
+    <div class="stat-card latency"><div class="stat-label">Avg Latency</div><div class="stat-value" id="statLatency">—</div><div class="stat-unit">ms</div></div>
+    <div class="stat-card up"><div class="stat-label">Uptime</div><div class="stat-value" id="statUptime">—</div><div class="stat-unit">percent</div></div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="grid">
+
+    <!-- MONITOR PANEL -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">🎯 Monitored Targets</span>
+        <button class="btn btn-green btn-sm" onclick="showAddTarget()">+ Add</button>
+      </div>
+      <div class="panel-body">
+        <!-- Add Target Form -->
+        <div id="addTargetForm" style="display:none;margin-bottom:16px;padding:14px;background:rgba(0,212,255,0.04);border:1px solid rgba(0,212,255,0.15);border-radius:8px;">
+          <div class="form-row">
+            <input class="inp" id="tName" placeholder="Name (e.g. My Site)"/>
+            <input class="inp" id="tUrl" placeholder="URL (https://...)"/>
+          </div>
+          <div class="form-row">
+            <select class="inp" id="tInterval" style="max-width:160px;">
+              <option value="10000">Every 10s</option>
+              <option value="30000" selected>Every 30s</option>
+              <option value="60000">Every 1min</option>
+              <option value="300000">Every 5min</option>
+            </select>
+            <input class="inp" id="tKeyword" placeholder="Expected keyword (optional)"/>
+            <button class="btn btn-cyan btn-sm" onclick="addTarget()">Add</button>
+            <button class="btn btn-sm" style="background:rgba(255,255,255,0.05);color:var(--muted);border:1px solid var(--border);" onclick="document.getElementById('addTargetForm').style.display='none'">Cancel</button>
+          </div>
+        </div>
+        <div class="scroll-list" id="targetList"><div class="no-data">No targets added yet.</div></div>
+      </div>
+    </div>
+
+    <!-- ALARM LOG PANEL -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">🚨 Alarm Log</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm" style="background:rgba(255,255,255,0.05);color:var(--muted);border:1px solid var(--border);" onclick="ackAll()">Ack All</button>
+          <button class="btn btn-red btn-sm" onclick="testAlarm()">Test Alarm</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="scroll-list" id="alarmList"><div class="no-data">No alarms triggered.</div></div>
+      </div>
+    </div>
+
+    <!-- SIDE PANEL: CSP + Validator -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+      <!-- INPUT SCANNER -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">🛡️ Input Scanner</span></div>
+        <div class="panel-body">
+          <textarea class="inp" id="scanInput" rows="3" placeholder='Paste input to scan for XSS / SQLi...' style="resize:vertical;width:100%;margin-bottom:8px;"></textarea>
+          <div class="tag-row" style="margin-bottom:10px;">
+            <span class="tag" onclick="fillScan(`<script>alert(1)<\/script>`)">XSS</span>
+            <span class="tag" onclick="fillScan(`' OR 1=1--`)">SQLi</span>
+            <span class="tag" onclick="fillScan(`../../etc/passwd`)">Path</span>
+            <span class="tag" onclick="fillScan(`hello world`)">Safe</span>
+          </div>
+          <button class="btn btn-cyan" style="width:100%;" onclick="doScan()">Scan Input</button>
+          <div id="scanResult" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <!-- CSP PANEL -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">📋 CSP Builder</span></div>
+        <div class="panel-body">
+          <div class="form-row" style="margin-bottom:10px;">
+            <select class="inp" id="cspPreset">
+              <option value="strict">Strict</option>
+              <option value="moderate" selected>Moderate</option>
+              <option value="permissive">Permissive</option>
+            </select>
+            <button class="btn btn-cyan btn-sm" onclick="buildAndAnalyzeCSP()">Analyze</button>
+          </div>
+          <div id="cspScore" style="margin-bottom:8px;display:none;">
+            <div style="display:flex;justify-content:space-between;font-size:11px;font-family:'IBM Plex Mono',monospace;">
+              <span style="color:var(--muted)">CSP SCORE</span>
+              <span id="cspScoreVal"></span>
+            </div>
+            <div class="score-bar"><div class="score-fill" id="cspScoreFill"></div></div>
+          </div>
+          <div id="cspOutput" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);line-height:1.7;word-break:break-all;max-height:140px;overflow-y:auto;"></div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- UPTIME RINGS + LIVE LOG -->
+  <div class="grid" style="margin-top:16px;grid-template-columns:auto 1fr;">
+    <div class="panel" style="min-width:280px;">
+      <div class="panel-header"><span class="panel-title">📊 Uptime Overview</span></div>
+      <div class="panel-body">
+        <div id="uptimeRings" style="display:flex;flex-wrap:wrap;gap:18px;justify-content:center;min-height:80px;">
+          <div class="no-data">Add targets to see uptime.</div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">📡 Live Event Log</span>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.04);color:var(--muted);border:1px solid var(--border);font-size:10px;" onclick="clearLog()">Clear</button>
+      </div>
+      <div class="panel-body">
+        <div class="scroll-list" id="eventLog" style="max-height:180px;"><div class="no-data">Events will appear here.</div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SDK -->
+<script src="securejs-sdk-v2.js"></script>
+<script>
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+SecureJS.init({ cspPreset: 'moderate' });
+
+// Wire alarm listener
+SecureJS.alarm.on('alarm', (alarm) => {
+  renderAlarms();
+  updateBadge();
+  if (alarm.severity === 'critical') {
+    showOverlay(alarm);
+  }
+});
+
+// Wire monitor listener
+SecureJS.monitor.on('check', () => {
+  renderTargets();
+  renderStats();
+  renderUptimeRings();
+  pushLog();
+});
+
+// Pre-load demo targets
+const demoTargets = [
+  { name: 'Google', url: 'https://www.google.com', interval: 15000 },
+  { name: 'GitHub', url: 'https://github.com', interval: 20000 },
+  { name: 'Cloudflare', url: 'https://cloudflare.com', interval: 20000 },
+  { name: 'Dead Link (Test)', url: 'https://this-domain-does-not-exist-123456.xyz', interval: 25000 },
+];
+demoTargets.forEach(t => {
+  const id = SecureJS.monitor.addTarget(t);
+  SecureJS.monitor.startPolling(id);
+});
+
+renderTargets();
+renderStats();
+renderAlarms();
+
+// ─────────────────────────────────────────────
+// RENDER FUNCTIONS
+// ─────────────────────────────────────────────
+function renderStats() {
+  const s = SecureJS.monitor.getSummary();
+  document.getElementById('statTotal').textContent = s.total;
+  document.getElementById('statUp').textContent = s.up;
+  document.getElementById('statDown').textContent = s.down;
+  document.getElementById('statDegraded').textContent = s.degraded;
+  document.getElementById('statLatency').textContent = s.avgLatency || '—';
+  document.getElementById('statUptime').textContent = s.total ? s.uptime + '%' : '—';
+}
+
+function renderTargets() {
+  const targets = SecureJS.monitor.getAllTargets();
+  const el = document.getElementById('targetList');
+  if (!targets.length) { el.innerHTML = '<div class="no-data">No targets added yet.</div>'; return; }
+  el.innerHTML = targets.map(t => {
+    const r = SecureJS.monitor.getResult(t.id) || {};
+    const status = r.status || 'unknown';
+    const latency = r.latency ? `${r.latency}ms` : '—';
+    const uptime = SecureJS.monitor.getUptimePercent(t.id);
+    const history = SecureJS.monitor.getHistory(t.id).slice(0, 20);
+    const bars = history.map(h => `<div class="bar ${h.status}" style="height:${Math.min(100,Math.max(10,((h.latency||500)/1000)*40))}%"></div>`).join('');
+    return `<div class="target-item">
+      <div class="target-dot ${status}"></div>
+      <div class="target-info">
+        <div class="target-name">${t.name}</div>
+        <div class="target-url">${t.url}</div>
+        <div class="mini-chart">${bars || '<div style="color:var(--muted);font-size:9px;font-family:\'IBM Plex Mono\',monospace;">checking...</div>'}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+        <div class="status-chip chip-${status}">${status}</div>
+        <div class="target-latency">${latency}</div>
+        <div class="target-uptime">${uptime}% up</div>
+        <button class="btn btn-sm" onclick="removeTarget('${t.id}')" style="background:rgba(255,51,85,0.08);color:var(--muted);border:1px solid var(--border);font-size:9px;padding:2px 6px;">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderAlarms() {
+  const alarms = SecureJS.alarm.getAll({ limit: 30 });
+  const el = document.getElementById('alarmList');
+  if (!alarms.length) { el.innerHTML = '<div class="no-data">No alarms triggered.</div>'; return; }
+  el.innerHTML = alarms.map(a => `
+    <div class="alarm-item ${a.severity} ${a.acknowledged ? 'acked' : ''}" id="alarm-${a.id}">
+      <span class="alarm-ack" onclick="ackAlarm('${a.id}')">ACK</span>
+      <div class="alarm-msg">${a.message}</div>
+      <div class="alarm-time">${new Date(a.timestamp).toLocaleTimeString()} · ${a.severity.toUpperCase()}</div>
+    </div>
+  `).join('');
+}
+
+function renderUptimeRings() {
+  const targets = SecureJS.monitor.getAllTargets();
+  const el = document.getElementById('uptimeRings');
+  if (!targets.length) { el.innerHTML = '<div class="no-data">Add targets to see uptime.</div>'; return; }
+  const r = 28, circ = 2 * Math.PI * r;
+  el.innerHTML = targets.map(t => {
+    const pct = SecureJS.monitor.getUptimePercent(t.id);
+    const status = (SecureJS.monitor.getResult(t.id)||{}).status || 'unknown';
+    const color = {up:'var(--green)',down:'var(--red)',degraded:'var(--yellow)',unknown:'var(--muted)'}[status];
+    const offset = circ - (pct / 100) * circ;
+    return `<div class="uptime-ring">
+      <div class="ring-wrap">
+        <svg width="64" height="64" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--border2)" stroke-width="5"/>
+          <circle cx="32" cy="32" r="${r}" fill="none" stroke="${color}" stroke-width="5"
+            stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round"/>
+        </svg>
+        <div class="ring-label" style="color:${color};font-size:14px;">${pct}%</div>
+      </div>
+      <div class="ring-name">${t.name}</div>
+    </div>`;
+  }).join('');
+}
+
+function updateBadge() {
+  const count = SecureJS.alarm.getCount();
+  const total = count.critical + count.warning + count.info;
+  document.getElementById('alarmCount').textContent = total;
+  const badge = document.getElementById('alarmBadge');
+  badge.classList.toggle('ringing', count.critical > 0);
+}
+
+let _logEntries = [];
+function pushLog() {
+  const results = SecureJS.monitor.getAllResults();
+  results.forEach(r => {
+    if (r.lastCheck) {
+      _logEntries.unshift({
+        ts: new Date(r.lastCheck).toLocaleTimeString(),
+        level: r.status === 'up' ? 'info' : r.status === 'down' ? 'error' : 'warn',
+        msg: `${r.name}: ${r.status.toUpperCase()}${r.latency ? ` · ${r.latency}ms` : ''}${r.error ? ` · ${r.error}` : ''}`
+      });
+    }
+  });
+  _logEntries = _logEntries.slice(0, 100);
+  const el = document.getElementById('eventLog');
+  if (!_logEntries.length) { el.innerHTML = '<div class="no-data">Events will appear here.</div>'; return; }
+  el.innerHTML = _logEntries.slice(0, 40).map(e => `
+    <div class="log-entry">
+      <span class="log-ts">${e.ts}</span>
+      <span class="log-level ${e.level}">${e.level.toUpperCase()}</span>
+      <span class="log-msg">${e.msg}</span>
+    </div>`).join('');
+}
+
+function clearLog() { _logEntries = []; document.getElementById('eventLog').innerHTML = '<div class="no-data">Log cleared.</div>'; }
+
+// ─────────────────────────────────────────────
+// ACTIONS
+// ─────────────────────────────────────────────
+function showAddTarget() {
+  const f = document.getElementById('addTargetForm');
+  f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+
+function addTarget() {
+  const name = document.getElementById('tName').value.trim();
+  const url = document.getElementById('tUrl').value.trim();
+  const interval = parseInt(document.getElementById('tInterval').value);
+  if (!url) { alert('Please enter a URL.'); return; }
+  const id = SecureJS.monitor.addTarget({ name: name || url, url, interval });
+  SecureJS.monitor.startPolling(id);
+  document.getElementById('addTargetForm').style.display = 'none';
+  document.getElementById('tName').value = '';
+  document.getElementById('tUrl').value = '';
+  renderTargets(); renderStats(); renderUptimeRings();
+}
+
+function removeTarget(id) {
+  SecureJS.monitor.removeTarget(id);
+  renderTargets(); renderStats(); renderUptimeRings();
+}
+
+function checkAllNow() {
+  SecureJS.monitor.checkAll().then(() => { renderTargets(); renderStats(); renderUptimeRings(); pushLog(); });
+}
+
+function testAlarm() {
+  SecureJS.alarm.fire({ type:'custom', severity:'critical', message:'🔴 Test critical alarm fired manually!' });
+}
+
+function ackAlarm(id) {
+  SecureJS.alarm.acknowledge(id);
+  const el = document.getElementById('alarm-' + id);
+  if (el) el.classList.add('acked');
+  updateBadge();
+}
+
+function ackAll() {
+  SecureJS.alarm.acknowledgeAll();
+  renderAlarms();
+  updateBadge();
+}
+
+// ─────────────────────────────────────────────
+// INPUT SCANNER
+// ─────────────────────────────────────────────
+function fillScan(val) { document.getElementById('scanInput').value = val; }
+
+function doScan() {
+  const input = document.getElementById('scanInput').value;
+  const el = document.getElementById('scanResult');
+  if (!input.trim()) { el.innerHTML = '<span style="color:var(--muted);font-family:\'IBM Plex Mono\',monospace;font-size:11px;">Enter some input first.</span>'; return; }
+  const xss = SecureJS.validator.detectXSS(input);
+  const sqli = SecureJS.validator.detectSQLInjection(input);
+  if (!xss && !sqli) {
+    el.innerHTML = '<span class="threat-badge threat-safe">✅ No threats detected</span>';
+  } else {
+    let html = '';
+    if (xss) html += '<span class="threat-badge threat-xss">⚠️ XSS Detected</span>';
+    if (sqli) html += '<span class="threat-badge threat-sqli">⚠️ SQL Injection</span>';
+    el.innerHTML = html;
+  }
+}
+
+// ─────────────────────────────────────────────
+// CSP
+// ─────────────────────────────────────────────
+function buildAndAnalyzeCSP() {
+  const preset = document.getElementById('cspPreset').value;
+  SecureJS.csp.reset();
+  SecureJS.csp.usePreset(preset);
+  const policy = SecureJS.csp.build();
+  const analysis = SecureJS.csp.analyze();
+  document.getElementById('cspScore').style.display = 'block';
+  document.getElementById('cspScoreVal').textContent = analysis.score + '/100';
+  const fill = document.getElementById('cspScoreFill');
+  fill.style.width = analysis.score + '%';
+  fill.style.background = analysis.score >= 80 ? 'var(--green)' : analysis.score >= 50 ? 'var(--yellow)' : 'var(--red)';
+  document.getElementById('cspOutput').innerHTML = `<div style="color:var(--cyan);margin-bottom:6px;">// ${preset.toUpperCase()} PRESET</div>${policy.split(';').map(p=>`<div>${p.trim()};</div>`).join('')}${analysis.warnings.length ? `<div style="color:var(--yellow);margin-top:8px;">⚠ ${analysis.warnings.join(' ')}</div>` : ''}`;
+}
+
+// ─────────────────────────────────────────────
+// OVERLAY
+// ─────────────────────────────────────────────
+let _overlayAlarmId = null;
+function showOverlay(alarm) {
+  _overlayAlarmId = alarm.id;
+  document.getElementById('overlayTitle').textContent = alarm.severity.toUpperCase() + ' ALERT';
+  document.getElementById('overlayMsg').textContent = alarm.message;
+  document.getElementById('overlayTime').textContent = new Date(alarm.timestamp).toLocaleString();
+  document.getElementById('overlayMeta').textContent = alarm.target ? `Target: ${alarm.target.name} — ${alarm.target.url}` : '';
+  document.getElementById('alarmOverlay').classList.add('active');
+}
+function closeOverlay() { document.getElementById('alarmOverlay').classList.remove('active'); }
+function acknowledgeOverlay() {
+  if (_overlayAlarmId) { SecureJS.alarm.acknowledge(_overlayAlarmId); renderAlarms(); updateBadge(); }
+  closeOverlay();
+}
+function toggleAlarmPanel() {
+  document.getElementById('alarmList').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// Init CSP display
+buildAndAnalyzeCSP();
+</script>
+</body>
+</html>
